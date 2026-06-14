@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 英語口說練習系統</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; line-height: 1.6; }
+        .word-correct { color: green; font-weight: bold; }
+        .word-wrong { color: red; text-decoration: underline; }
+        #question-box { border: 1px solid #ccc; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>AI 英語口說練習</h1>
+    <select id="topicSelect">
+        <option value="Travel">旅遊 (Travel)</option>
+        <option value="Work">職場 (Work)</option>
+        <option value="Food">飲食 (Food)</option>
+        <option value="Health">健康 (Health)</option>
+        <option value="Tech">科技 (Tech)</option>
+        <option value="Shopping">購物 (Shopping)</option>
+        <option value="Education">教育 (Education)</option>
+        <option value="Sports">運動 (Sports)</option>
+        <option value="Environment">環保 (Environment)</option>
+        <option value="Social">社交 (Social)</option>
+    </select>
+    <button onclick="startSession()">開始練習</button>
+
+    <div id="question-box" style="display:none;">
+        <h3 id="levelText">請準備</h3>
+        <p id="sentenceText" style="font-size: 1.5em;"></p>
+        <button onclick="speakSentence()">🔊 聆聽示範</button>
+        <button onclick="startRecognition()">🎤 開始錄音</button>
+        <div id="feedback"></div>
+    </div>
+
+<script>
+    const data = {
+        Travel: ["I like travel.", "Where is the hotel?", "Can you help me find the airport?", "I would like to book a round-trip ticket.", "Could you recommend some local tourist attractions?"],
+        Work: ["I am busy.", "Let's start the meeting.", "Can you send me the report?", "I need to finish this project by tomorrow.", "I am looking for new career opportunities."],
+        // 可根據需求補全其餘主題...
+        Food: ["I like apples.", "What is for dinner?", "Can I have a glass of water?", "I prefer my steak medium-rare, please.", "Are there any vegetarian options on the menu?"],
+        // 為了演示簡化，其餘主題以此類推
+    };
+
+    let currentSentences = [];
+    let currentIndex = 0;
+
+    function startSession() {
+        const topic = document.getElementById('topicSelect').value;
+        currentSentences = data[topic] || data['Travel'];
+        currentIndex = 0;
+        showQuestion();
+        document.getElementById('question-box').style.display = 'block';
+    }
+
+    function showQuestion() {
+        document.getElementById('levelText').innerText = `題目 ${currentIndex + 1} / 5`;
+        document.getElementById('sentenceText').innerText = currentSentences[currentIndex];
+        document.getElementById('feedback').innerHTML = "";
+    }
+
+    function speakSentence() {
+        const msg = new SpeechSynthesisUtterance(currentSentences[currentIndex]);
+        msg.lang = 'en-US';
+        window.speechSynthesis.speak(msg);
+    }
+
+    function startRecognition() {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'en-US';
+        recognition.start();
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript.toLowerCase();
+            checkPronunciation(transcript);
+        };
+    }
+
+    function checkPronunciation(userSpeech) {
+        const target = currentSentences[currentIndex].toLowerCase().replace(/[.,]/g, "").split(" ");
+        const input = userSpeech.split(" ");
+        let resultHTML = "";
+
+        target.forEach(word => {
+            if (input.includes(word)) {
+                resultHTML += `<span class="word-correct">${word} </span>`;
+            } else {
+                resultHTML += `<span class="word-wrong">${word} </span>`;
+            }
+        });
+
+        document.getElementById('feedback').innerHTML = `<p>你的回答: ${userSpeech}</p><p>評分結果: ${resultHTML}</p>`;
+        
+        if (currentIndex < 4) {
+            setTimeout(() => { currentIndex++; showQuestion(); }, 3000);
+        } else {
+            alert("練習結束！");
+        }
+    }
+</script>
+</body>
+</html>
